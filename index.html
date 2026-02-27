@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Asupan Videyy</title>
+  <style>
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      background: #0b0b0b;
+      font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+    }
+    .video-container {
+      position: relative;
+      width: 100%;
+      max-width: 720px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.7);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    video {
+      width: 100%;
+      display: block;
+      background: #000;
+    }
+    .overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 16px;
+      z-index: 20;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .tap-button {
+      background: #cc0f0f;
+      color: white;
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+      padding: 20px 45px;
+      border-radius: 60px;
+      border: 4px solid #fff;
+      box-shadow: 0 0 30px #ff4444;
+      text-transform: uppercase;
+      animation: deny 1.3s infinite ease-in-out;
+      text-align: center;
+      line-height: 1.2;
+    }
+    .tap-button span {
+      display: block;
+      font-size: 1.2rem;
+      font-weight: 400;
+      letter-spacing: normal;
+      opacity: 0.9;
+    }
+
+    @keyframes deny {
+      0% { transform: scale(1); box-shadow: 0 0 15px #ff5555; }
+      50% { transform: scale(1.08); box-shadow: 0 0 40px #ff0000; }
+      100% { transform: scale(1); box-shadow: 0 0 15px #ff5555; }
+    }
+
+    .info-tag {
+      position: absolute;
+      bottom: 12px;
+      right: 16px;
+      color: rgba(255,255,255,0.3);
+      font-size: 13px;
+      z-index: 5;
+      background: rgba(0,0,0,0.3);
+      padding: 4px 12px;
+      border-radius: 40px;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+<div class="video-container" id="videoContainer">
+  <video id="myVideo" controls playsinline preload="auto">
+    <source src="https://cdn.videy.co/NTckHOeh1.mp4" type="video/mp4">
+    Your browser does not support video.
+  </video>
+  <div class="info-tag"></div>
+</div>
+
+<script>
+  (function() {
+    // ===== 2 IKLAN DENGAN KONEKSI AMAN (HTTPS) =====
+    const IKLAN = [
+      "https://s.shopee.co.id/6fc6vW8K6n",           // iklan #1 (sudah HTTPS)
+      "https://lt.wetterdefames.com/iZ4nvucmsWlZD5QA0/136673"  // iklan #2 (sudah HTTPS)
+    ];
+
+    const video = document.getElementById('myVideo');
+    const container = document.getElementById('videoContainer');
+
+    // ===== STATE YANG MENENTUKAN APAKAH IKLAN SUDAH PERNAH DIKLIK =====
+    let iklanPertamaSudahDiklik = false;
+    let iklanKeduaSudahDiklik = false;
+    
+    let lockVideo = false;
+    let overlayElement = null;
+    let intervalPengecekan = null;
+
+    // ===== FUNGSI CEK APAKAH SEMUA IKLAN SUDAH DIKLIK =====
+    function semuaIklanSelesai() {
+      return iklanPertamaSudahDiklik && iklanKeduaSudahDiklik;
+    }
+
+    // ===== FUNGSI MEMBUAT OVERLAY =====
+    function tampilkanOverlayIklan(linkIklan, pesanTambahan = '') {
+      if (semuaIklanSelesai()) {
+        console.log('Semua iklan sudah pernah diklik, overlay tidak muncul');
+        return false;
+      }
+      
+      hapusOverlay();
+      video.pause();
+      lockVideo = true;
+
+      overlayElement = document.createElement('div');
+      overlayElement.className = 'overlay';
+
+      const tombol = document.createElement('div');
+      tombol.className = 'tap-button';
+      tombol.innerHTML = ` TAP TO CONTINUE ${pesanTambahan ? '<span>'+pesanTambahan+'</span>' : ''}`;
+      overlayElement.appendChild(tombol);
+
+      overlayElement.addEventListener('click', function() {
+        window.open(linkIklan, '_blank');
+
+        if (linkIklan === IKLAN[0]) {
+          iklanPertamaSudahDiklik = true;
+          console.log('Iklan pertama diklik, status:', iklanPertamaSudahDiklik);
+        } else if (linkIklan === IKLAN[1]) {
+          iklanKeduaSudahDiklik = true;
+          console.log('Iklan kedua diklik, status:', iklanKeduaSudahDiklik);
+        }
+
+        hapusOverlay();
+        lockVideo = false;
+
+        if (semuaIklanSelesai()) {
+          console.log('SEMUA IKLAN SELESAI — tidak akan muncul lagi selamanya');
+          if (intervalPengecekan) {
+            clearInterval(intervalPengecekan);
+            intervalPengecekan = null;
+          }
+        }
+
+        if (video.paused && !lockVideo) {
+          video.play().catch(e => console.log('Perlu interaksi user untuk play'));
+        }
+      });
+
+      container.appendChild(overlayElement);
+      return true;
+    }
+
+    function hapusOverlay() {
+      if (overlayElement && overlayElement.parentNode) {
+        overlayElement.remove();
+        overlayElement = null;
+      }
+    }
+
+    // ===== CEK UNTUK IKLAN KEDUA (detik ke-5) =====
+    function aktifkanDetik5Listener() {
+      if (semuaIklanSelesai()) return;
+      
+      if (intervalPengecekan) {
+        clearInterval(intervalPengecekan);
+        intervalPengecekan = null;
+      }
+
+      intervalPengecekan = setInterval(() => {
+        if (
+          iklanPertamaSudahDiklik &&
+          !iklanKeduaSudahDiklik &&
+          !lockVideo &&
+          !video.paused &&
+          video.currentTime >= 5.0 &&
+          !semuaIklanSelesai()
+        ) {
+          tampilkanOverlayIklan(IKLAN[1], 'lanjutkan');
+          clearInterval(intervalPengecekan);
+          intervalPengecekan = null;
+        }
+      }, 200);
+    }
+
+    // ===== RESET SAAT VIDEO MULAI AWAL =====
+    function cekDanTampilkanIklanPertama() {
+      if (semuaIklanSelesai()) {
+        console.log('Iklan pertama tidak muncul karena semua iklan sudah selesai');
+        return;
+      }
+      
+      if (!iklanPertamaSudahDiklik && !lockVideo) {
+        tampilkanOverlayIklan(IKLAN[0], 'sebelum main');
+      }
+    }
+
+    // ===== EVENT LISTENERS =====
+    video.addEventListener('loadedmetadata', function() {
+      cekDanTampilkanIklanPertama();
+    });
+
+    video.addEventListener('play', function() {
+      if (lockVideo) {
+        video.pause();
+        return;
+      }
+
+      if (!iklanPertamaSudahDiklik && !semuaIklanSelesai()) {
+        video.pause();
+        tampilkanOverlayIklan(IKLAN[0], 'klik untuk main');
+        return;
+      }
+
+      if (iklanPertamaSudahDiklik && !iklanKeduaSudahDiklik && !semuaIklanSelesai()) {
+        aktifkanDetik5Listener();
+      }
+    });
+
+    video.addEventListener('pause', function() {
+      if (lockVideo) return;
+      
+      if (intervalPengecekan) {
+        clearInterval(intervalPengecekan);
+        intervalPengecekan = null;
+      }
+    });
+
+    video.addEventListener('seeking', function() {
+      if (video.currentTime < 0.5) {
+        if (!iklanPertamaSudahDiklik && !semuaIklanSelesai() && !lockVideo) {
+          hapusOverlay();
+          tampilkanOverlayIklan(IKLAN[0], 'mulai dari awal');
+        }
+        
+        if (iklanPertamaSudahDiklik && !iklanKeduaSudahDiklik && !semuaIklanSelesai()) {
+          if (intervalPengecekan) {
+            clearInterval(intervalPengecekan);
+            intervalPengecekan = null;
+          }
+        }
+      }
+    });
+
+    video.addEventListener('ended', function() {
+      hapusOverlay();
+      lockVideo = false;
+      if (intervalPengecekan) {
+        clearInterval(intervalPengecekan);
+        intervalPengecekan = null;
+      }
+    });
+
+    video.addEventListener('play', function(e) {
+      if (lockVideo) {
+        e.preventDefault();
+        video.pause();
+      }
+    }, { once: false });
+
+    // Interval pengaman
+    setInterval(() => {
+      if (semuaIklanSelesai()) {
+        if (overlayElement) hapusOverlay();
+        if (intervalPengecekan) {
+          clearInterval(intervalPengecekan);
+          intervalPengecekan = null;
+        }
+        lockVideo = false;
+        return;
+      }
+
+      if (!iklanPertamaSudahDiklik && !video.paused && !lockVideo && !semuaIklanSelesai()) {
+        video.pause();
+        tampilkanOverlayIklan(IKLAN[0], 'wajib tap');
+      }
+
+      if (iklanPertamaSudahDiklik && !iklanKeduaSudahDiklik && !lockVideo && 
+          video.currentTime >= 5.0 && !video.paused && !semuaIklanSelesai()) {
+        tampilkanOverlayIklan(IKLAN[1], 'lanjut');
+        if (intervalPengecekan) clearInterval(intervalPengecekan);
+      }
+    }, 500);
+
+    window.addEventListener('beforeunload', function() {
+      if (intervalPengecekan) clearInterval(intervalPengecekan);
+    });
+
+    if (video.readyState >= 1) {
+      cekDanTampilkanIklanPertama();
+    }
+  })();
+</script>
+
+</body>
+</html>
